@@ -306,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const getBridgeDrawX = () => cliffX - getBridgeLandingOverlap();
     const getBridgeDrawWidth = () => getCliffWidth() + getBridgeLandingOverlap() * 2;
     let hasCliffAppeared = false;
+    let pendingBogongHelp = false;   // 已按求助伯公，等阿黑跑到岸邊才施法
     
     let animationFrameId = null;
     let isGamePaused = false;
@@ -1202,6 +1203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (bokongAssist) bokongAssist.classList.add('hidden');
+        pendingBogongHelp = false;
 
         // Reset Canvas Position
         resetCanvasForQuestion(q);
@@ -1655,10 +1657,20 @@ document.addEventListener('DOMContentLoaded', () => {
         questionScore = 0;
         lastUserSequence = selectedBlocks.map(b => b.text);
         recordQuestionOutcome('manual-help', 0);
-        if (bokongAssist) bokongAssist.classList.remove('hidden');
-        
-        // Bo-Gong lays the correct answer as a golden bridge
         shouldAutoTransition = true;
+
+        // 阿黑還沒跑到斷崖邊：照常跑到岸邊，伯公才現身施法、鋪橋（在 updateGamePhysics 的 running 段觸發）
+        if (dogState === 'running' && !hasCliffAppeared) {
+            pendingBogongHelp = true;
+            return;
+        }
+        summonBogongBridge();
+    }
+
+    // 伯公現身，把正確答案鋪成金橋
+    function summonBogongBridge() {
+        pendingBogongHelp = false;
+        if (bokongAssist) bokongAssist.classList.remove('hidden');
         startBridgeBuild('golden');
     }
 
@@ -2130,7 +2142,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Ensure dog is in running position
             dogX += (getDogStartX() - dogX) * 0.1;
             dogY = groundY;
-        } 
+
+            if (pendingBogongHelp && hasCliffAppeared) summonBogongBridge();
+        }
         else if (dogState === 'brush_run') {
             // Brush stage: the dog keeps trotting along an endless road behind the (blurred) writing panel.
             scrollRunnerLayers(rs(2.2) * speedMultiplier);
