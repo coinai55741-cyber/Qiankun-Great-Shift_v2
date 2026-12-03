@@ -1608,7 +1608,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function startBridgeBuild(kind) {
         const q = questions[currentQuestionIndex];
         bridgeKind = kind;
-        if (kind === 'golden') playSfx('help');
+        if (kind === 'golden') {
+            playSfx('help');
+            startBogongSpell();
+        }
         bridgeChars = kind === 'golden' && q ? [...getCorrectSequence(q)] : [];
         bridgeBuildProgress = 0;
         bridgeAlpha = 0.8;
@@ -2089,6 +2092,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (flashTimer > 0) {
             flashTimer--;
         }
+
+        updateBogongSpell();
         
         // Update transparent bridge alpha pulsations
         if (bridgeKind === 'golden') {
@@ -2532,7 +2537,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // 7. Draw Sparkles & particles
         drawSparkles();
         drawSplashParticles();
-        
+        drawBogongSpell();
+
         // 8. Draw Dog (阿黑)
         drawSpeedLines();
         drawDog(dogX, dogY, dogState, dogFrame);
@@ -2878,6 +2884,184 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#6b3d0a';
             ctx.fillText(chars[i], x + plankWidth / 2, plankY + plankHeight / 2 + rs(1));
         }
+    }
+
+    // ---------------------------------------------------------
+    // 伯公施法：杖尖爆光 → 斜向金色光柱射向正在鋪的金橋前緣 → 落點祥雲爆開 → 消散
+    // 光柱本體與發光由程式繪製（沿斜線計算）；祥雲、星芒、杖尖爆光是去背小圖（data/image/fx/bogong_spell）。
+    // 尺寸以伯公在畫面上的寬度為基準（設計稿：1920 寬畫面、伯公寬 270px），所以各種螢幕比例都一致。
+    // ---------------------------------------------------------
+    const spellAssets = {
+        bursts: [1, 2, 3, 4].map(i => loadRunnerImage(`fx/bogong_spell/burst-${i}.webp`)),
+        clouds: [0, 1, 2, 3, 4].map(i => loadRunnerImage(`fx/bogong_spell/cloud-${i}.webp`)),
+        stars: [0, 1, 2, 3, 4].map(i => loadRunnerImage(`fx/bogong_spell/star-${i}.webp`)),
+        rayStar: loadRunnerImage('fx/bogong_spell/ray-star.webp')
+    };
+    const SPELL_STAFF_TIP = { x: 250 / 857, y: 592 / 762 };  // S2_m3_bokon1.webp 上杖尖珠子的位置（比例）
+    const SPELL_DESIGN_BOGONG_W = 270;
+    const SPELL_BURST_FRAMES = [5, 10, 15, 10];               // 杖尖爆光 4 格各停幾個畫格（60fps）
+    const SPELL_BEAM_START = 14;                              // 開始施法後第幾格射出光柱
+    const SPELL_BEAM_TRAVEL = 22;                             // 光柱頭飛到落點要幾格
+    const SPELL_HOLD = 30;                                    // 擊中後停留幾格（落點爆開），之後就消散，橋自己接著鋪
+    const SPELL_FADE = 26;                                    // 消散幾格
+    const SPELL_GLOW = 'rgba(255, 206, 70, 0.95)';
+    // 光柱沿線的裝飾：[路徑位置 0~1, 離光柱的垂直距離（設計 px）, 'c' 祥雲 / 's' 星芒, 圖片編號, 大小倍率]
+    const SPELL_DECO = [
+        [0.12, -24, 'c', 0, 0.60], [0.20, 30, 's', 0, 0.80], [0.28, -44, 'c', 1, 1.55],
+        [0.37, 34, 'c', 2, 0.75], [0.45, -30, 's', 1, 1.00], [0.53, -52, 'c', 3, 1.90],
+        [0.62, 40, 'c', 4, 0.90], [0.69, -28, 's', 2, 0.70], [0.77, 52, 'c', 0, 1.70],
+        [0.85, -36, 'c', 1, 0.65], [0.91, 32, 's', 3, 1.10]
+    ];
+    let bogongSpell = null;
+
+    function startBogongSpell() {
+        bogongSpell = { frame: 0, fade: 0 };
+    }
+
+    function updateBogongSpell() {
+        if (!bogongSpell) return;
+        bogongSpell.frame++;
+        const done = bogongSpell.frame > SPELL_BEAM_START + SPELL_BEAM_TRAVEL + SPELL_HOLD;
+        if (bogongSpell.fade > 0 || done) {
+            bogongSpell.fade++;
+            if (bogongSpell.fade > SPELL_FADE) bogongSpell = null;
+        }
+    }
+
+    // 伯公是疊在畫布上的 DOM 圖片：把杖尖的螢幕座標換成畫布座標（畫布用 object-fit: cover 縮放、置中裁切）
+    function getSpellStaffTip() {
+        if (!bokongAssist || bokongAssist.classList.contains('hidden')) return null;
+        const b = bokongAssist.getBoundingClientRect();
+        const c = canvas.getBoundingClientRect();
+        if (!b.width || !c.width || !c.height) return null;
+        const scale = Math.max(c.width / canvasWidth, c.height / canvasHeight);
+        const offX = (c.width - canvasWidth * scale) / 2;
+        const offY = (c.height - canvasHeight * scale) / 2;
+        return {
+            x: (b.left + b.width * SPELL_STAFF_TIP.x - c.left - offX) / scale,
+            y: (b.top + b.height * SPELL_STAFF_TIP.y - c.top - offY) / scale,
+            u: (b.width / SPELL_DESIGN_BOGONG_W) / scale       // 1 設計 px 在畫布上的長度
+        };
+    }
+
+    // 落點：固定在兩岸缺口中央的橋面（光柱不跟著橋掃，射到就消散）
+    function getSpellTarget() {
+        return { x: getBridgeDrawX() + getBridgeDrawWidth() / 2, y: groundY + rs(6) };
+    }
+
+    function drawSpellImage(img, x, y, scale, alpha, glowPx) {
+        if (!isImageReady(img) || scale <= 0 || alpha <= 0) return;
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = SPELL_GLOW;
+        ctx.shadowBlur = glowPx * runnerCanvasScale;          // shadowBlur 不吃 transform，要自己乘縮放
+        ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+    }
+
+    // 程式畫光柱：杖尖細、越往前越粗；外框暖橘 → 金色本體 → 淡黃核心，外框那層帶發光
+    function drawSpellBeam(p0, p1, fullLen, u, k) {
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const thin = 0.5 + 0.5 * k;
+        const w0 = 6 * u * thin;
+        const w1 = (6 + 20 * Math.min(1, len / fullLen)) * u * thin;
+        const layers = [
+            ['#e2841c', w0 + 4 * u, w1 + 4 * u, 14 * u],
+            ['#ffcc26', w0, w1, 0],
+            ['#fffcd6', w0 * 0.45, w1 * 0.45, 0]
+        ];
+        ctx.globalAlpha = k;
+        for (const [color, a0, a1, glow] of layers) {
+            ctx.shadowColor = SPELL_GLOW;
+            ctx.shadowBlur = glow * runnerCanvasScale;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(p0.x + nx * a0 / 2, p0.y + ny * a0 / 2);
+            ctx.lineTo(p1.x + nx * a1 / 2, p1.y + ny * a1 / 2);
+            ctx.lineTo(p1.x - nx * a1 / 2, p1.y - ny * a1 / 2);
+            ctx.lineTo(p0.x - nx * a0 / 2, p0.y - ny * a0 / 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(p1.x, p1.y, a1 / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // 落點爆開：中心光芒星 + 一圈祥雲 + 外圈星芒（都用元件組，不會留下直的光柱末端）
+    function drawSpellSplash(cx, cy, u, since, k) {
+        const grow = Math.min(1, since / 10);
+        let radius = (52 + 20 * grow + 4 * Math.sin(since * 0.18)) * u;
+        let starScale = (0.36 + 0.06 * grow) * u;
+        if (k < 1) {
+            radius *= 1 + (1 - k) * 0.55;
+            starScale *= k;
+        }
+        for (let j = 0; j < 6; j++) {
+            const a = (j * 60 + 15) * Math.PI / 180;
+            drawSpellImage(spellAssets.clouds[j % 5], cx + Math.cos(a) * radius, cy + Math.sin(a) * radius * 0.7, 0.42 * u, k, 8 * u);
+        }
+        for (let j = 0; j < 6; j++) {
+            const a = (j * 60 + 45) * Math.PI / 180;
+            drawSpellImage(spellAssets.stars[j % 5], cx + Math.cos(a) * radius * 1.35, cy + Math.sin(a) * radius * 0.95, 0.55 * u, k, 8 * u);
+        }
+        drawSpellImage(spellAssets.rayStar, cx, cy, starScale, k, 12 * u);
+    }
+
+    function drawBogongSpell() {
+        if (!bogongSpell) return;
+        const tip = getSpellStaffTip();
+        if (!tip) return;
+        const u = tip.u;
+        const f = bogongSpell.frame;
+        const k = bogongSpell.fade > 0 ? Math.max(0, 1 - bogongSpell.fade / SPELL_FADE) : 1;
+        const target = getSpellTarget();
+
+        ctx.save();
+        if (f >= SPELL_BEAM_START && k > 0) {
+            const t = Math.min(1, (f - SPELL_BEAM_START) / SPELL_BEAM_TRAVEL);
+            const eased = 1 - (1 - t) * (1 - t);
+            const dx = target.x - tip.x;
+            const dy = target.y - tip.y;
+            const fullLen = Math.hypot(dx, dy) || 1;
+            const head = { x: tip.x + dx * eased, y: tip.y + dy * eased };
+            drawSpellBeam(tip, head, fullLen, u, k);
+
+            const nx = -dy / fullLen;
+            const ny = dx / fullLen;
+            const drift = (1 - k) * 30 * u;                    // 消散時往上飄
+            for (const [s, off, kind, idx, mul] of SPELL_DECO) {
+                if (s > eased) continue;
+                const pop = k < 1 ? 1 : Math.min(1, 0.55 + (eased - s) / 0.25);   // 光柱頭經過才彈出
+                const breath = 1 + 0.08 * Math.sin(f * 0.18 + s * 11);              // 每朵錯開節奏輕微縮放
+                const off2 = off * (0.7 + 0.3 * mul) * u;                           // 大朵離光柱遠一點
+                const x = tip.x + dx * s + nx * off2;
+                const y = tip.y + dy * s + ny * off2 - drift;
+                const img = kind === 'c' ? spellAssets.clouds[idx % 5] : spellAssets.stars[idx % 5];
+                drawSpellImage(img, x, y, (kind === 'c' ? 0.42 : 0.55) * mul * pop * breath * u, k, 8 * u);
+            }
+
+            if (t < 1) {
+                drawSpellImage(spellAssets.rayStar, head.x, head.y, 0.30 * u, 1, 10 * u);
+            } else {
+                drawSpellSplash(target.x, target.y, u, f - SPELL_BEAM_START - SPELL_BEAM_TRAVEL, k);
+            }
+        }
+
+        // 杖尖爆光（畫在光柱上面）
+        let elapsed = f;
+        for (let i = 0; i < SPELL_BURST_FRAMES.length; i++) {
+            if (elapsed < SPELL_BURST_FRAMES[i]) {
+                drawSpellImage(spellAssets.bursts[i], tip.x, tip.y, 0.40 * u, 1, 12 * u);
+                break;
+            }
+            elapsed -= SPELL_BURST_FRAMES[i];
+        }
+        ctx.restore();
     }
 
     // Sparkle Particle systems
