@@ -1355,6 +1355,15 @@ body::before {
     50% { transform: translateY(-8px); }
 }
 
+/* 手機版畫面窄：伯公縮小、往上移，不要擋住橋和施法光柱 */
+@media (max-width: 767px) {
+    .bokong-assist {
+        right: 10px;
+        top: clamp(52px, 8vh, 80px);
+        width: clamp(110px, 26vw, 150px);
+    }
+}
+
 .results-card {
     align-items: center;
     text-align: center;
