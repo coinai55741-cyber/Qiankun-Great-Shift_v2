@@ -2201,7 +2201,9 @@ document.addEventListener('DOMContentLoaded', () => {
             dogX += (getDogStartX() - dogX) * 0.1;
             dogY = groundY;
 
-            if (hasCliffAppeared) {
+            // 金橋要等伯公的光柱打到橋面才開始出現
+            const waitingForSpell = bridgeKind === 'golden' && !hasBogongSpellLanded();
+            if (hasCliffAppeared && !waitingForSpell) {
                 buildFrame++;
                 bridgeBuildProgress = Math.min(1, buildFrame / buildDuration);
 
@@ -2930,6 +2932,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startBogongSpell() {
         bogongSpell = { frame: 0, fade: 0 };
+    }
+
+    function hasBogongSpellLanded() {
+        return !bogongSpell || bogongSpell.frame >= SPELL_BEAM_START + SPELL_BEAM_TRAVEL;
     }
 
     function updateBogongSpell() {
