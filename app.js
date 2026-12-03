@@ -2969,6 +2969,34 @@ document.addEventListener('DOMContentLoaded', () => {
         const thin = 0.5 + 0.5 * k;
         const w0 = 6 * u * thin;
         const w1 = (6 + 20 * Math.min(1, len / fullLen)) * u * thin;
+        // 外光暈：比光柱寬很多的半透明金光，用「加亮」疊上去，背景會被照亮而不是被蓋住
+        // 光暈寬度貼著光柱本體（不加寬），靠更大的模糊往外散開、透明度壓低
+        const pulse = 1 + 0.05 * Math.sin((bogongSpell ? bogongSpell.frame : 0) * 0.25);
+        const halos = [
+            ['rgba(255, 196, 60, 0.12)', 1.1, 56],
+            ['rgba(255, 228, 120, 0.16)', 1.0, 32]
+        ];
+        ctx.globalCompositeOperation = 'lighter';
+        for (const [color, mul, blur] of halos) {
+            const h0 = w0 * mul * pulse;
+            const h1 = w1 * mul * pulse;
+            ctx.globalAlpha = k;
+            ctx.shadowColor = 'rgba(255, 200, 70, 0.9)';
+            ctx.shadowBlur = blur * u * runnerCanvasScale;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(p0.x + nx * h0 / 2, p0.y + ny * h0 / 2);
+            ctx.lineTo(p1.x + nx * h1 / 2, p1.y + ny * h1 / 2);
+            ctx.lineTo(p1.x - nx * h1 / 2, p1.y - ny * h1 / 2);
+            ctx.lineTo(p0.x - nx * h0 / 2, p0.y - ny * h0 / 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(p1.x, p1.y, h1 / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+
         const layers = [
             ['#e2841c', w0 + 4 * u, w1 + 4 * u, 14 * u],
             ['#ffcc26', w0, w1, 0],
