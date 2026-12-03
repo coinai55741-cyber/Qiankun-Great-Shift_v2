@@ -1348,6 +1348,26 @@ body::before {
     pointer-events: none;
     filter: drop-shadow(0 12px 18px rgba(79, 51, 17, .25));
     animation: bokongFloat 2.4s ease-in-out infinite;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .4s ease, visibility 0s;
+}
+
+/* 伯公淡入淡出：隱藏時保留版面、只把透明度降到 0 */
+.bokong-assist.hidden {
+    display: block !important;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .4s ease, visibility 0s linear .4s;
+}
+
+/* 杖尖爆光疊在伯公圖片上層（光柱畫在畫布上，在伯公底下） */
+.bokong-spell-burst {
+    position: absolute;
+    z-index: 11;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 6px rgba(255, 206, 70, .95)) drop-shadow(0 0 14px rgba(255, 206, 70, .6));
 }
 
 @keyframes bokongFloat {

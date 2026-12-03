@@ -1619,7 +1619,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bridgeAlpha = 0.8;
         buildFrame = 0;
         buildDuration = kind === 'golden' ? Math.max(18, bridgeChars.length * 6) : 18;
-        buildHold = kind === 'golden' ? 40 : 4;
+        buildHold = kind === 'golden' ? 8 : 4;          // 金橋鋪好就順勢衝過去，不要停頓
         wrongBreakX = null;
         flashTimer = 0;
         dogState = 'building';
@@ -2930,8 +2930,33 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
     let bogongSpell = null;
 
+    const SPELL_APPEAR = 24;                                  // 伯公淡入（0.4 秒）後才開始施法
+    const spellBurstEl = document.getElementById('bokong-spell-burst');
+
     function startBogongSpell() {
-        bogongSpell = { frame: 0, fade: 0 };
+        bogongSpell = { frame: -SPELL_APPEAR, fade: 0 };
+    }
+
+    // 杖尖爆光用 DOM 圖片疊在伯公上層（畫布在伯公底下，會被伯公的雲蓋住）
+    function setSpellBurst(index, tip) {
+        if (!spellBurstEl) return;
+        if (index === null || !tip) {
+            spellBurstEl.classList.add('hidden');
+            return;
+        }
+        const host = spellBurstEl.offsetParent || bokongAssist.offsetParent;
+        if (!host) return;
+        const h = host.getBoundingClientRect();
+        const b = bokongAssist.getBoundingClientRect();
+        const src = `${runnerAssetPath}fx/bogong_spell/burst-${index + 1}.webp?v=${runnerAssetVersion}`;
+        if (spellBurstEl.dataset.idx !== String(index)) {
+            spellBurstEl.src = src;
+            spellBurstEl.dataset.idx = String(index);
+        }
+        spellBurstEl.style.width = `${512 * 0.40 * b.width / SPELL_DESIGN_BOGONG_W}px`;
+        spellBurstEl.style.left = `${b.left + b.width * SPELL_STAFF_TIP.x - h.left}px`;
+        spellBurstEl.style.top = `${b.top + b.height * SPELL_STAFF_TIP.y - h.top}px`;
+        spellBurstEl.classList.remove('hidden');
     }
 
     function hasBogongSpellLanded() {
@@ -3061,9 +3086,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function drawBogongSpell() {
-        if (!bogongSpell) return;
-        const tip = getSpellStaffTip();
-        if (!tip) return;
+        const tip = bogongSpell ? getSpellStaffTip() : null;
+        if (!bogongSpell || !tip || bogongSpell.frame < 0) {
+            setSpellBurst(null);
+            return;
+        }
         const u = tip.u;
         const f = bogongSpell.frame;
         const k = bogongSpell.fade > 0 ? Math.max(0, 1 - bogongSpell.fade / SPELL_FADE) : 1;
@@ -3100,16 +3127,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // 杖尖爆光（畫在光柱上面）
+        ctx.restore();
+
+        // 杖尖爆光（DOM 圖片，疊在伯公上層）
         let elapsed = f;
+        let burstIndex = null;
         for (let i = 0; i < SPELL_BURST_FRAMES.length; i++) {
             if (elapsed < SPELL_BURST_FRAMES[i]) {
-                drawSpellImage(spellAssets.bursts[i], tip.x, tip.y, 0.40 * u, 1, 12 * u);
+                burstIndex = i;
                 break;
             }
             elapsed -= SPELL_BURST_FRAMES[i];
         }
-        ctx.restore();
+        setSpellBurst(burstIndex, tip);
     }
 
     // Sparkle Particle systems
