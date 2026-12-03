@@ -1978,7 +1978,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <b>注意事項</b>
                     <ol>
                         <li>同分且作答時間相同時，依活動參加先後進行排序。</li>
-                        <li>本關總分 100 分；排字 5 題共 80 分，每題 16 分，錯一次扣 4 分；毛筆書寫最高 20 分。</li>
+                        <li>本遊戲獎項僅頒發第 1–6 名；第 7–10 名請再接再厲！</li>
                     </ol>
                 </aside>
                 <button class="btn btn-primary result-scroll-share-btn" id="open-scroll-share-btn" type="button">查看／分享我的繪卷</button>`;

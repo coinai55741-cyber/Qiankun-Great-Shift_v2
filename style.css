@@ -4470,19 +4470,75 @@ body:has(#results-card:not(.hidden)) .rank-foot b {
     font-size: 1.35em;
 }
 
+/* 排行榜注意事項：復刻午休驅魔記（MarkMaster/prototype dream1.html + dream/lobby.css 實際生效的樣式） */
 body:has(#results-card:not(.hidden)) .result-ranking-note {
-    width: min(520px, 100%);
-    padding: 16px 20px;
+    width: 100%;
+    max-width: none;
+    align-self: stretch;
+    box-sizing: border-box;
+    padding: 14px 18px;
+    border-left: 4px solid #facc15;
     border-radius: 8px;
-    background: #fff8b8;
-    color: #8a4b18;
-    font-size: .88rem;
-    line-height: 1.55;
-    font-weight: 800;
+    background: #fef9c3;
+    color: #5f3c2d;
+    text-align: left;
+    line-height: normal;
+    font-weight: 400;
+}
+
+body:has(#results-card:not(.hidden)) .result-ranking-note b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 body:has(#results-card:not(.hidden)) .result-ranking-note ol {
-    margin: 6px 0 0 1.2em;
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: .92rem;
+}
+
+body:has(#results-card:not(.hidden)) .result-ranking-note li {
+    line-height: 1.5;
+}
+
+body:has(#results-card:not(.hidden)) .result-ranking-note li:last-child {
+    color: #f22;
+    font-weight: 800;
+}
+
+/* 直式或窄畫面：淡黃底、圓角 12px、深色標題，同午休驅魔記手機版 */
+@media (orientation: portrait), (max-width: 768px) {
+    body:has(#results-card:not(.hidden)) .result-ranking-note {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #fefce8;
+    }
+    body:has(#results-card:not(.hidden)) .result-ranking-note b {
+        font-size: .88rem;
+        color: #3b2005;
+        font-weight: 900;
+    }
+    body:has(#results-card:not(.hidden)) .result-ranking-note ol {
+        padding-left: 1.1rem;
+        font-size: .82rem;
+        line-height: 1.55;
+        color: #334155;
+        font-weight: 700;
+    }
+    body:has(#results-card:not(.hidden)) .result-ranking-note li {
+        line-height: inherit;
+    }
+    body:has(#results-card:not(.hidden)) .result-ranking-note li:last-child {
+        color: #ef4444;
+    }
+}
+
+@media (orientation: portrait) and (min-width: 600px), (max-width: 768px) and (min-width: 600px) {
+    body:has(#results-card:not(.hidden)) .result-ranking-note { padding: 14px 18px; }
+    body:has(#results-card:not(.hidden)) .result-ranking-note b { font-size: 1rem; }
+    body:has(#results-card:not(.hidden)) .result-ranking-note ol { font-size: .92rem; }
 }
 
 body:has(#results-card:not(.hidden)) .sentence-review-card {
