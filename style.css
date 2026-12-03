@@ -5138,17 +5138,70 @@ body:has(#game-card:not(.hidden)) #hint-btn .fa-lightbulb::before {
     text-align: center;
 }
 
+/* 大廳排行榜彈窗的注意事項：和結算頁一樣復刻午休驅魔記 */
 .lobby-rank-modal-note {
-    padding: 10px 12px;
-    border-radius: 12px;
-    color: #6b5a3c;
-    background: #fff8e8;
-    font-size: .82rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 18px;
+    border-left: 4px solid #facc15;
+    border-radius: 8px;
+    background: #fef9c3;
+    color: #5f3c2d;
+    text-align: left;
+}
+
+.lobby-rank-modal-note b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.lobby-rank-modal-note ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: .92rem;
+}
+
+.lobby-rank-modal-note li {
     line-height: 1.5;
 }
 
-.lobby-rank-modal-note p {
-    margin: 2px 0 0;
+.lobby-rank-modal-note li:last-child {
+    color: #f22;
+    font-weight: 800;
+}
+
+@media (orientation: portrait), (max-width: 768px) {
+    .lobby-rank-modal-note {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #fefce8;
+    }
+    .lobby-rank-modal-note b {
+        font-size: .88rem;
+        color: #3b2005;
+        font-weight: 900;
+    }
+    .lobby-rank-modal-note ol {
+        padding-left: 1.1rem;
+        font-size: .82rem;
+        line-height: 1.55;
+        color: #334155;
+        font-weight: 700;
+    }
+    .lobby-rank-modal-note li {
+        line-height: inherit;
+    }
+    .lobby-rank-modal-note li:last-child {
+        color: #ef4444;
+    }
+}
+
+@media (orientation: portrait) and (min-width: 600px), (max-width: 768px) and (min-width: 600px) {
+    .lobby-rank-modal-note { padding: 14px 18px; }
+    .lobby-rank-modal-note b { font-size: 1rem; }
+    .lobby-rank-modal-note ol { font-size: .92rem; }
 }
 
 .lobby-rank-modal footer {
