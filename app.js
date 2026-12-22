@@ -11,10 +11,10 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let correctCount = 0;
     let totalScore = 0;
-    const QUESTION_SCORE = 16;        // 每題 16 分，五題共 80 分（毛筆另有 20 分，合計 100）
-    const WRONG_PENALTY = 4;          // 答錯一次扣 4 分：16 → 12 → 8 → 4 → 0
+    const QUESTION_SCORE = 18;        // 每題 18 分，五題共 90 分（毛筆另有 10 分，合計 100）
+    const WRONG_PENALTY = 4.5;        // 答錯一次扣 4.5 分：18 → 13.5 → 9 → 4.5 → 0
     const MAX_WRONG_ATTEMPTS = 4;     // 第 4 次答錯時伯公自動協助過橋（此時該題分數剛好扣完，本題 0 分）
-    const BRUSH_MAX_SCORE = 20;       // 毛筆書寫最高 20 分
+    const BRUSH_MAX_SCORE = 10;       // 毛筆書寫最高 10 分
     let questionScore = QUESTION_SCORE;
     let questionAttempts = 0;
     let questionRecords = [];
@@ -1768,8 +1768,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bokongAssist) bokongAssist.classList.add('hidden');
         if (brushStageClose) brushStageClose.classList.add('hidden');
         if (brushStageTitle) brushStageTitle.textContent = '毛筆書寫';
-        if (brushStageSubtitle) brushStageSubtitle.textContent = '完成五字書寫後才會結算總成績';
-        brushStageFrame.src = `brush-prototype/index.html?embedded=1&dialect=${encodeURIComponent(selectedDialectId)}&session=${Date.now()}`;
+        if (brushStageSubtitle) brushStageSubtitle.textContent = '寫出句子缺的客字後結算總成績';
+        brushStageFrame.src = `brush-prototype/index.html?embedded=1&dialect=${encodeURIComponent(selectedDialectId)}&skip=${encodeURIComponent(JSON.stringify(questions.map(q => q.hakka_hanji)))}&session=${Date.now()}`;
         brushStageFrame.addEventListener('load', () => brushStageFrame.focus({ preventScroll: true }), { once: true });
         brushStageOverlay.classList.remove('hidden');
     }

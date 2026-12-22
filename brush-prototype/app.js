@@ -7,9 +7,14 @@ const hostDialect = query.get('dialect');
 let hostSummary = null;
 const paper = $('paper'), ctx = paper.getContext('2d');
 const makeCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = 512; return c; };
-let question, chars = [], index = 0, strokes = [], saved = [], started = 0, ended = 0, active = null;
+let question, targetChar = '', strokes = [], saved = null, started = 0, ended = 0, active = null;
 let inked = false, refilled = false, loading = false, loadToken = 0, shareFile = null;
-const BRUSH_MAX = 20;   // 毛筆滿分（與主遊戲 BRUSH_MAX_SCORE 一致）
+const BRUSH_MAX = 10;   // 毛筆滿分（與主遊戲 BRUSH_MAX_SCORE 一致）
+// 挖空只挖這些客字（六腔題庫都有、且開源字庫有筆順資料）
+const TARGET_CHARS = ['𠊎', '尞', '係', '恁', '兜', '仰'];
+// 主遊戲剛玩過的句子，盡量不重複出
+let skipSentences = [];
+try { skipSentences = JSON.parse(query.get('skip') || '[]'); } catch { skipSentences = []; }
 let score = 0, feedback = '', timerId = 0, stamp = null;
 if (embedded) document.body.classList.add('embedded');
 if (hostDialect && $('dialect').querySelector(`option[value="${CSS.escape(hostDialect)}"]`)) $('dialect').value = hostDialect;
@@ -52,7 +57,7 @@ const time = ms => {
 const FEEDBACK_LINES = {
   high: ['筆畫完整，落筆也很穩！'],
   mid: ['字形已經出來了！下次試著讓筆跡更貼近底字。'],
-  low: ['五個字完成了！下次把漏掉的筆畫再補齊。'],
+  low: ['完成了！下次把漏掉的筆畫再補齊。'],
   scribble: ['筆畫有點亂喔！下次放慢速度，沿著底字一筆一畫寫。']
 };
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -151,7 +156,7 @@ const loadScript = src => new Promise(resolve => {
   document.head.appendChild(s);
 });
 let STROKE_DATA = null;
-const strokesReady = fetch('strokes/strokes.json').then(r => r.json())
+const strokesReady = fetch('strokes/strokes.json?v=20261222-blank').then(r => r.json())
   .catch(async () => (await loadScript('strokes/strokes.js')) ? window.STROKE_DATA_FILE : null)
   .then(d => { STROKE_DATA = d || null; }, () => { STROKE_DATA = null; });
 const GS = .38, GO = (512 - 1024 * GS) / 2;                 // 1024 字格縮放到畫布的比例與左上角位置
@@ -159,7 +164,7 @@ const toCanvas = ([x, y]) => ({ x: GO + GS * x, y: GO + GS * (900 - y) });   // 
 const glyphCache = new Map();
 
 function target() {
-  const ch = chars[index] || '';
+  const ch = targetChar;
   if (glyphCache.has(ch)) return glyphCache.get(ch);
   const c = makeCanvas(), g = c.getContext('2d'), sd = STROKE_DATA && STROKE_DATA[ch];
   g.fillStyle = '#000';
@@ -278,19 +283,26 @@ function render() {
   $('undo').disabled = !strokes.length || !!active;
   $('clear').disabled = !strokes.length || !!active;
   $('next').disabled = !strokes.length || !!active;
-  $('next').textContent = index === 4 ? '查看成果' : '下一字';
-  $('steps').replaceChildren(...chars.map((ch, i) => {
-    const e = document.createElement('span');
-    e.className = 'step ' + (i === index ? 'active' : i < index ? 'done' : '');
-    e.textContent = ch;
-    return e;
-  }));
+}
+
+/* 句子挖空：目標字換成底線格；寫完後把手寫字填回格子裡。 */
+function fillSentence(el, art) {
+  const text = question.hakka_hanji, at = text.indexOf(targetChar);
+  const blank = document.createElement('span');
+  blank.className = 'blank';
+  if (art) {
+    const c = makeCanvas();
+    c.getContext('2d').drawImage(art, 0, 0);
+    c.setAttribute('role', 'img'); c.setAttribute('aria-label', targetChar);
+    blank.append(c);
+  } else blank.setAttribute('aria-label', '要寫的字');
+  el.replaceChildren(text.slice(0, at), blank, text.slice(at + targetChar.length));
 }
 
 async function loadQuestion() {
   const token = ++loadToken;
   loading = true; cancelAnimationFrame(timerId); audio.pause();
-  started = ended = 0; active = null; inked = refilled = false; index = 0; strokes = []; saved = []; shareFile = null; usedBefore = 0;
+  started = ended = 0; active = null; inked = refilled = false; strokes = []; saved = null; shareFile = null; usedBefore = 0;
   $('timer').textContent = '00:00.00';
   $('ink').disabled = $('audio').disabled = $('drawQuestion').disabled = $('dialect').disabled = true;
   $('status').textContent = '正在載入題目與字型…';
@@ -311,13 +323,19 @@ async function loadQuestion() {
       lists = [offline];
     }
     if (token !== loadToken) return;
-    const pool = lists.flat().filter(q => q.hakka_char_count === 5 && clean(q.hakka_hanji).length === 5);
-    if (!pool.length) throw Error();
-    question = pool[Math.floor(Math.random() * pool.length)];
-    chars = clean(question.hakka_hanji);
+    // 先抽字、再抽句子，避免常用字（𠊎）幾乎每次都中。句子要短、目標字只出現一次。
+    const all = lists.flat().filter(q => q.audio_url && clean(q.hakka_hanji).length >= 4 && clean(q.hakka_hanji).length <= 12);
+    const fresh = all.filter(q => !skipSentences.includes(q.hakka_hanji));
+    const groups = TARGET_CHARS
+      .map(ch => ({ ch, list: (fresh.length ? fresh : all).filter(q => q.hakka_hanji.split(ch).length === 2) }))
+      .filter(g => g.list.length);
+    if (!groups.length) throw Error();
+    const group = pick(groups);
+    targetChar = group.ch;
+    question = pick(group.list);
     // 題庫裡的本機音檔路徑（data/audio/…）是相對於網站根目錄，本頁在子資料夾，要補上一層
     audio.src = question.audio_url.replace(/^data\//, '../data/');
-    $('sentence').textContent = question.hakka_hanji;
+    fillSentence($('sentence'));
     $('meaning').textContent = question.chinese_sentence || '';
     $('source').textContent = `${names[$('dialect').value]} · 第 ${question.level} 級 · ${question.category}`;
     $('status').textContent = '';
@@ -451,7 +469,7 @@ function resample(poly, step) {
    再看標準順序裡每一對筆畫，你是否也是先寫前一筆。沒寫到的筆畫（距離太遠）不列入；不看筆畫方向。
    查無筆畫資料或寫到的筆畫少於 2 筆時回傳 null。 */
 function assessOrder() {
-  const sd = STROKE_DATA && STROKE_DATA[chars[index]];
+  const sd = STROKE_DATA && STROKE_DATA[targetChar];
   if (!sd || sd.m.length < 2) return null;
   const pts = strokes.flatMap(st => resample(st, 4));
   if (pts.length < 2) return null;
@@ -494,7 +512,7 @@ function assess() {
      只有形狀完美重合且筆順全對才會到 1，高分段每多貼近一點都能多拿小數分，避免大家擠在滿分。
      筆順分跟著形狀好壞走：形狀分數不到 0.5 時按比例縮小，亂畫就算碰巧順序對也拿不到；
      再乘上辨識到的筆畫比例（covered / total），只寫到少數幾筆時不會拿到整份筆順分 */
-  const sd = STROKE_DATA && STROKE_DATA[chars[index]];
+  const sd = STROKE_DATA && STROKE_DATA[targetChar];
   const orderPart = order ? ORDER_BONUS * order.order * (order.covered / order.total) * Math.min(1, skill / .5) : 0;
   // 沒有筆順資料的字（退回字型底字）無法算筆順，改由形狀單獨計滿分，避免這種字最高只有 0.85
   const raw = sd && sd.m.length >= 2 ? (1 - ORDER_BONUS) * skill + orderPart : skill;
@@ -505,30 +523,27 @@ function assess() {
 $('next').onclick = () => {
   if (active !== null || !strokes.length) return;
   const evaluation = assess();
-  if (evaluation.coverage < .12) { $('status').textContent = '底字還有很多地方沒寫到，先補上主要筆畫，再寫下一字。'; return; }
-  saved.push({ canvas: inkCanvas(), ...evaluation });
-  if (index === 4) { ended = performance.now(); cancelAnimationFrame(timerId); $('timer').textContent = time(ended - started); finish(); return; }
-  usedBefore += pathLen(strokes);
-  index++; strokes = [];
-  if (inkLeft() <= 0) needRefill();
-  else $('status').textContent = `正在寫第 ${index + 1} 個字。`;
-  render();
+  if (evaluation.coverage < .12) { $('status').textContent = '底字還有很多地方沒寫到，先補上主要筆畫，再按「完成」。'; return; }
+  saved = { canvas: inkCanvas(), ...evaluation };
+  ended = performance.now(); cancelAnimationFrame(timerId); $('timer').textContent = time(ended - started);
+  fillSentence($('sentence'), saved.canvas);
+  finish();
 };
 
 function finish() {
   audio.pause();
-  score = saved.reduce((s, v) => s + v.value, 0) / 5 * BRUSH_MAX;
-  const coverage = saved.reduce((s, v) => s + v.coverage, 0) / 5;
+  score = saved.value * BRUSH_MAX;
+  const coverage = saved.coverage;
   feedback = pick(FEEDBACK_LINES[score >= .8 * BRUSH_MAX ? 'high' : score < .2 * BRUSH_MAX ? 'scribble' : coverage < .65 ? 'low' : 'mid']);
   // 嵌入遊戲時，成果頁只在主程式排行榜按「查看／分享」才打開；寫完當下維持原畫面讓主程式淡出。
   if (!embedded) { $('practice').hidden = true; $('result').hidden = false; }
   $('feedback').textContent = feedback;
   $('elapsed').textContent = time(ended - started);
-  const orders = saved.filter(v => v.order).map(v => v.order.order);
-  const orderAvg = orders.length ? orders.reduce((x, y) => x + y, 0) / orders.length : null;
-  $('orderRate').textContent = orderAvg === null ? '—' : `${Math.round(orderAvg * 100)}%`;
-  $('artwork').replaceChildren(...saved.map(s => { const c = makeCanvas(); c.getContext('2d').drawImage(s.canvas, 0, 0); return c; }));
-  $('resultSentence').textContent = question.hakka_hanji;
+  const orderRate = saved.order ? saved.order.order : null;
+  $('orderRate').textContent = orderRate === null ? '—' : `${Math.round(orderRate * 100)}%`;
+  const art = makeCanvas(); art.getContext('2d').drawImage(saved.canvas, 0, 0);
+  $('artwork').replaceChildren(art);
+  fillSentence($('resultSentence'), saved.canvas);
   $('resultMeaning').textContent = question.chinese_sentence || '';
   stamp = stampFor(score);
   $('stampName').textContent = stamp.name;
@@ -543,7 +558,7 @@ function finish() {
       type: 'brush-complete',
       score: Number(score.toFixed(2)),
       writingElapsedMs: Math.max(0, ended - started),
-      orderRate: orderAvg === null ? null : Number(orderAvg.toFixed(4)),
+      orderRate: orderRate === null ? null : Number(orderRate.toFixed(4)),
       stampName: stamp.name,
       question: { hakka_hanji: question.hakka_hanji, chinese_sentence: question.chinese_sentence || '', dialect: $('dialect').value }
     }, hostOrigin);
@@ -613,7 +628,7 @@ scrollImg.src = 'asset/scroll.webp';
 const scrollReady = window.location.protocol === 'file:' ? Promise.resolve(false) : scrollImg.decode().then(() => true, () => false);
 
 async function drawCard() {
-  if (!saved.length) return;
+  if (!saved) return;
   const version = ++cardVersion;
   shareFile = null;
   const [, , scrollOk] = await Promise.all([document.fonts.load('30px Hakka').catch(() => {}), document.fonts.load('60px StampBrush', '墨').catch(() => {}), scrollReady]);
@@ -632,16 +647,16 @@ async function drawCard() {
   g.fillText(`${names[$('dialect').value]} · 第 ${question.level} 級 · ${question.category}`, 540, 318, 900);
 
   if (scrollOk) {
-    /* 五個字寫在繪卷的紙面上；字稿四周留白裁掉一圈，字才夠大 */
+    /* 手寫字放在繪卷紙面中央；字稿四周留白裁掉一圈，字才夠大 */
     const W = 960, k = W / SCROLL.w, x0 = (1080 - W) / 2, y0 = 352;
     g.drawImage(scrollImg, x0, y0, W, SCROLL.h * k);
-    const pw = SCROLL.pw * k, ph = SCROLL.ph * k, box = Math.min(pw / 5, ph) * .96;
-    const px = x0 + SCROLL.px * k + (pw - box * 5) / 2, py = y0 + SCROLL.py * k + (ph - box) / 2;
-    saved.forEach((s, i) => g.drawImage(s.canvas, 36, 36, 440, 440, px + i * box, py, box, box));
+    const pw = SCROLL.pw * k, ph = SCROLL.ph * k, box = Math.min(pw, ph) * .96;
+    const px = x0 + SCROLL.px * k + (pw - box) / 2, py = y0 + SCROLL.py * k + (ph - box) / 2;
+    g.drawImage(saved.canvas, 36, 36, 440, 440, px, py, box, box);
   } else {
     g.fillStyle = '#fffdf7'; g.fillRect(75, 360, 930, 250);
     g.strokeStyle = '#e0d4bb'; g.lineWidth = 2; g.strokeRect(75, 360, 930, 250);
-    saved.forEach((s, i) => g.drawImage(s.canvas, 85 + i * 182, 394, 182, 182));
+    g.drawImage(saved.canvas, 425, 370, 230, 230);
   }
 
   g.fillStyle = '#3b3a2d'; g.font = '40px Hakka'; g.fillText(question.hakka_hanji, 540, 684, 900);

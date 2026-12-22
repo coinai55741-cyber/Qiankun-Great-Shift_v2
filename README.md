@@ -39,7 +39,7 @@ CREDITS.md          素材、字型、資料來源與授權清單
 5. 按「搭建」後，比對玩家排序與正確客語漢字序列。
 6. 答對：阿黑跑過完整橋，得分並進下一題。
 7. 答錯：橋變成斷橋，阿黑跑到斷橋終點後落水，扣 4 分，字卡還原重試。
-8. 排字單題最高 16 分（16→12→8→4→0），5 題共 80 分；第 4 次答錯時伯公自動協助過橋，本題 0 分。毛筆最高 20 分，合計 100 分。
+8. 排字單題最高 18 分（18→13.5→9→4.5→0），5 題共 90 分；第 4 次答錯時伯公自動協助過橋，本題 0 分。毛筆最高 10 分，合計 100 分。
 9. 「求助伯公」可直接跳過該題，本題 0 分，顯示透明橋並讓阿黑通過。
 
 主要流程函式：
@@ -375,6 +375,7 @@ function playSfx(name) { ... }
 index.html     style.css?v=…、app.js?v=…、vue-app.js?v=…、questions_data.js?v=…
 app.js         QUIZ_DATA_VERSION（題庫 JSON）、runnerAssetVersion（Canvas 圖層）、sfxVersion（音效）
 brush-prototype/index.html   style.css?v=…、app.js?v=…
+brush-prototype/app.js       strokes/strokes.json?v=…
 brush-prototype/style.css    字型網址的 ?v=…
 ```
 
@@ -396,9 +397,9 @@ python tools/css_compare.py before after   列出有差異的截圖，並輸出�
 
 ## 毛筆頁
 
-`brush-prototype/` 是毛筆書寫關卡：從題庫抽五字題，玩家一字一格書寫，系統依筆跡與筆順評分（最高 20 分），完成後產生 1080×1350 的作品圖卡供分享。
+`brush-prototype/` 是毛筆書寫關卡：從題庫抽一句含指定客字的句子、把那個字挖空，玩家用毛筆寫出缺的字，系統依筆跡與筆順評分（最高 10 分），完成後產生 1080×1350 的作品圖卡供分享。
 
-- 主遊戲在最後一題後以 iframe 載入 `brush-prototype/index.html?embedded=1&dialect=…`，寫完用 `postMessage`（`brush-complete`，附分數與筆跡）回傳給 `app.js`。
+- 主遊戲在最後一題後以 iframe 載入 `brush-prototype/index.html?embedded=1&dialect=…&skip=…`（`skip` 是本局排字出過的句子，毛筆題不重複抽到），寫完用 `postMessage`（`brush-complete`，附分數與筆跡）回傳給 `app.js`。
 - 筆畫資料 `brush-prototype/strokes/strokes.json` 由 `brush-prototype/tools/build_strokes.py` 產生（題庫換字後要重跑），授權見 `CREDITS.md`。
 - 詳細說明、評分方式與已知限制見 `brush-prototype/README.md`。
 - 這個資料夾另有一份獨立部署的倉庫 `writing-brush`（https://github.com/coinai55741-cyber/writing-brush）。同步方式：複製 `index.html`、`app.js`、`style.css`，並把 `../data/` 改成 `data/`；獨立倉庫的 README、音效註解與題庫網址（沒有 `?v=`、音檔網址不補路徑）是它自己的版本，同步時不要覆蓋。
