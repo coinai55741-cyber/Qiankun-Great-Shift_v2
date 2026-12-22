@@ -4451,10 +4451,23 @@ body:has(#results-card:not(.hidden)) .result-rank-list b {
     font-weight: 900;
 }
 
-body:has(#results-card:not(.hidden)) .result-rank-ellipsis {
+/* 前十名和「你」之間的分隔：沒有白底、置中的直式三點（同穿搭小達人）。選擇器要比名次列的 li 樣式更明確。 */
+body:has(#results-card:not(.hidden)) .result-rank-list li.result-rank-ellipsis {
+    min-height: 38px;
+    padding: 0;
+    display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: 2px;
+    background: transparent;
+    color: #8b6a33;
+    font-size: 18px;
+    font-weight: 900;
     line-height: .5;
+}
+
+body:has(#results-card:not(.hidden)) .result-rank-list li.result-rank-ellipsis + li.mine {
+    margin-top: 0;
 }
 
 body:has(#results-card:not(.hidden)) .rank-foot {
