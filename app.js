@@ -372,14 +372,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     const openingStory = [
-        { speaker: '指導員', text: '阿黑啊，你現在到了小明家附近的田埂對吧？繪卷有感應到小明今天在發什麼牢騷嗎？' },
-        { speaker: '阿黑', text: '汪……指導員，我第一次出任務，聽到村裡小朋友在講客語，可是繪卷突然發光，文字就全部變成字磚掉在地上了……我不知道怎麼排回去呀。' },
-        { speaker: '指導員', text: '你是實習小神狗，需要多練習是正常的！' },
-        { speaker: '指導員', text: '讓伯公把你的聽力技能加強，你仔細聽好囉～' },
+        { speaker: '先生', text: '阿黑啊，你到小明家附近的田埂了吧？繪卷有沒有記到小明今天在發什麼牢騷呀？' },
+        { speaker: '阿黑', text: '汪……先生，我第一次出任務，剛聽到小朋友在講客語，繪卷突然一亮，字就全變成字磚掉了一地，橋也斷了……我聽不太懂，不知道怎麼排回去。' },
+        { speaker: '先生', text: '別急，剛上任都是這樣。我陪你聽，我們把字一個一個排回去。' },
+        { speaker: '阿黑', text: '太好了！聲音還留在繪卷裡，我放給你聽！' },
         { speaker: '某聲音', text: '𠊎試著這題數學還難哦' },
-        { speaker: '阿黑', text: '啊！聽到了！小明在抱怨數學啦！順序是：「𠊎」➔「試」➔「著」➔「這」➔「題」➔「數」➔「學」➔「還」➔「難」➔「哦」！' },
-        { speaker: '字磚變化', text: '散落的字磚排回正確順序，伯公的仙光把斷橋接了起來。' },
-        { speaker: '阿黑', text: '呼！過來了！伯公，小明抱怨數學的紀錄已經好好的印在繪卷上囉，其他的內容，我等一下帶回去給你讀！' },
+        { speaker: '先生', text: '聽出來了，小明在抱怨數學。順序是：「𠊎」➔「試」➔「著」➔「這」➔「題」➔「數」➔「學」➔「還」➔「難」➔「哦」。' },
+        { speaker: '字磚變化', text: '字磚排回正確順序，伯公的仙光把斷橋接了起來。' },
+        { speaker: '阿黑', text: '呼！過來了！謝謝先生！伯公，小明抱怨數學的事已經印在繪卷上了，其他的我等一下帶回去給你讀！' },
         { speaker: '伯公', text: '好好好，這孩子總是怕數學。繼續吧，看看下一條路上還能幫伯公收集到什麼有趣的對話！' }
     ];
     const storyVoiceAudio = new Audio(`${sfxPath}S2_m3_story_voice.mp3?v=${sfxVersion}`);
@@ -393,7 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { stars: 5, title: '傳音神犬', note: '最高星級，授予滿分且表現最出色的玩家。', comment: '你的耳朵比雷達還靈敏！繪卷紀錄得一字不漏，伯公讀完開心地哈哈大笑！' },
         { stars: 4, title: '伯公的得力金耳', note: '前 6%～20% 玩家。', comment: '表現得非常出色！伯公戴上老花眼鏡讀得津津有味呢！' },
         { stars: 3, title: '出擊的探聲犬', note: '前 21%～50% 玩家。', comment: '辛苦啦！這卷繪卷成功帶回了大家的聊天內容，伯公看得很開心喔！' },
-        { stars: 2, title: '客話蒐集犬', note: '前 51%～80% 玩家。', comment: '哎呀，看來今天剛上任真的很緊張！伯公看著繪卷對你點點頭，阿黑的超級聽力可能還需要多磨練磨練。' },
+        { stars: 2, title: '客話蒐集犬', note: '前 51%～80% 玩家。', comment: '哎呀，看來今天剛上任真的很緊張！伯公看著繪卷對你點點頭，阿黑的聽力可能還需要多磨練磨練！' },
         { stars: 1, title: '迷糊的小神犬', note: '後 20% 玩家。', comment: '這次的繪卷好多地方都空白了呢！下次出發前，一起先到自學專區聽聽音檔預習一下吧！' }
     ];
 
@@ -747,7 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const STORY_AVATARS = {
         '伯公': { src: 'data/image/S2_m3_bokon1.webp', className: 'avatar-bokong' },
         '阿黑': { src: 'data/image/S2_m3_kuro_sit.webp', className: 'avatar-kuro' },
-        '指導員': { src: 'data/image/S2_m3_p1.webp', className: 'avatar-guide' }
+        '先生': { src: 'data/image/S2_m3_p1.webp', className: 'avatar-guide' }
     };
 
     function renderStoryStep() {
@@ -760,7 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (storyLine) storyLine.textContent = step.text;
         const activeStoryCharacter = (isStoryAudioStep || isBridgeStoryStep)
             ? null
-            : (STORY_AVATARS[step.speaker] ? step.speaker : '指導員');
+            : (STORY_AVATARS[step.speaker] ? step.speaker : '先生');
         if (storyCharacterLayer) storyCharacterLayer.classList.toggle('is-empty', !activeStoryCharacter);
         if (storyAvatarImg) {
             storyAvatarImg.hidden = !activeStoryCharacter;

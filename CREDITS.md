@@ -41,7 +41,7 @@ Arphic Public License 要求修改後的衍生資料也註明並以同樣授權�
 
 | 項目 | 位置 | 狀態 |
 | --- | --- | --- |
-| 角色（阿黑、伯公、指導員）、故事背景、跑酷圖層（遠山、村莊、草地、地板、橋）、結果頁五階段圖、首頁羊皮紙與標題卷軸 | `data/image/`；轉檔前的原始 PNG 在 `tools/image-source/` | 負責人聲明：以生成式 AI 製作，已避開既有著作權，可使用（生成工具與當時的服務條款未記錄在專案裡） |
+| 角色（阿黑、伯公、先生）、故事背景、跑酷圖層（遠山、村莊、草地、地板、橋）、結果頁五階段圖、首頁羊皮紙與標題卷軸 | `data/image/`；轉檔前的原始 PNG 在 `tools/image-source/` | 負責人聲明：以生成式 AI 製作，已避開既有著作權，可使用（生成工具與當時的服務條款未記錄在專案裡） |
 | UI 小圖示（獎牌、返回鈕、勾選圖示、排行榜橫幅） | `data/ui/` | 負責人聲明：同上 |
 | 毛筆頁繪卷底圖 | `brush-prototype/asset/scroll.webp`，由 `data/ui/classical-horizontal-scroll-blank.png` 裁切縮小 | 負責人聲明：同上 |
 | 分享按鈕圖示（LINE、Threads、Facebook、Instagram） | `brush-prototype/asset/social-icons/*.svg` | **待確認**：檔案格式與 Simple Icons 資料集相同（該資料集以 CC0 釋出），但品牌圖樣的商標權仍屬各公司，使用時需遵守各平台的品牌規範；請確認實際來源 |
