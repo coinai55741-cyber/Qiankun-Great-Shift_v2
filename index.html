@@ -8,7 +8,7 @@
     <!-- Font Awesome Icons -->
     <!-- Custom Style -->
     <link rel="preload" as="image" href="data/image/S2_m3_story_bg.webp">
-    <link rel="stylesheet" href="style.css?v=20261222-rank">
+    <link rel="stylesheet" href="style.css?v=20261230-tips">
 </head>
 <body>
     <!-- Background Elements -->
@@ -261,6 +261,18 @@
                 <h2>恭喜過關！</h2>
                 <p id="result-summary">感謝你參與「阿黑的客字繪卷」客語聽力挑戰</p>
 
+                <div class="result-scroll-block hidden" id="result-scroll-block">
+                    <div class="result-scroll-head">
+                        <img id="result-scroll-image" alt="我寫的字與改善標示" width="104" height="104">
+                        <div>
+                            <strong id="result-scroll-stamp"></strong>
+                            <b id="result-scroll-tips-title">下次這樣寫</b>
+                            <ul id="result-scroll-tips"></ul>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary result-scroll-share-btn" id="open-scroll-share-btn" type="button">分享我的繪卷圖卡</button>
+                </div>
+
                 <figure class="result-stage-figure">
                     <img id="result-stage-image" src="" alt="" width="500" height="500">
                 </figure>
@@ -283,7 +295,7 @@
 
                 <div class="result-actions result-summary-actions">
                     <button class="btn btn-secondary" type="button" id="result-back-btn">返回列表</button>
-                    <button class="btn btn-primary" type="button" id="restart-btn">
+                    <button class="btn btn-secondary" type="button" id="restart-btn">
                         <i class="fa-solid fa-rotate-left"></i> 重玩一次
                     </button>
                 </div>
@@ -350,7 +362,7 @@
     <script src="vue-app.js?v=20261203-note1"></script>
     <!-- Game data and existing interaction engine -->
     <script src="questions_data.js?v=20261031-audio2"></script>
-    <script src="app.js?v=20261224-story"></script>
+    <script src="app.js?v=20261230-tips"></script>
 </body>
 </html>
 

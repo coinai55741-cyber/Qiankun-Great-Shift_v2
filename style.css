@@ -5343,7 +5343,15 @@ body:has(#results-card:not(.hidden)) #results-card,
 }
 .brush-stage-close.hidden { display: none; }
 #brush-stage-frame { width: 100%; height: 100%; border: 0; background: #f6efd9; }
-.result-scroll-share-btn { display: block; margin: 24px auto 0; min-width: min(100%, 280px); }
+.result-scroll-block { width: min(460px, 100%); padding: 14px; border: 2px solid rgba(131, 98, 37, .32); border-radius: 12px; background: #fffaf0; }
+.result-scroll-block.hidden { display: none; }
+.result-scroll-head { display: flex; align-items: center; gap: 14px; text-align: left; }
+.result-scroll-head img { flex: none; width: 104px; height: 104px; border: 1px solid rgba(131, 98, 37, .28); border-radius: 8px; }
+.result-scroll-head strong { display: block; color: #4b382a; font-size: 1.15rem; font-weight: 900; }
+.result-scroll-head b { display: block; margin-top: 4px; color: #8a4b12; font-size: .9rem; }
+.result-scroll-head b[hidden] { display: none; }
+.result-scroll-head ul { margin: 2px 0 0; padding-left: 18px; color: #4b382a; font-size: .9rem; font-weight: 700; line-height: 1.6; }
+.result-scroll-share-btn { display: block; width: 100%; margin: 12px 0 0; }
 
 @media (max-width: 600px) {
     .brush-stage-bar { min-height: 52px; padding: 8px 12px; }

@@ -120,6 +120,9 @@ def fix_to_moe(ch, s, m):
         s[4:4] = [a]; m[4:4] = [ma]                           # 順序：…橫、豎、橫、撇
         s[6:6] = [b]; m[6:6] = [mb]
     elif ch in ('著', '蒙'): grass(s, m)
+    elif ch == '兜':                                          # 先寫中間的「白」，再寫左、右兩側，最後「儿」
+        order = [2, 3, 4, 5, 6, 0, 1, 7, 8, 9, 10]
+        s, m = [s[i] for i in order], [m[i] for i in order]
     return s, m
 
 def main():

@@ -51,14 +51,15 @@ const time = ms => {
 
 /* ==========================================================================
    評價文案
-   依成績分三級；每級可放多句，完成時隨機抽一句，同一次作品的頁面、圖卡與分享文案共用。
+   依成績分級；每級可放多句，完成時隨機抽一句，同一次作品的頁面、圖卡與分享文案共用。
+   這些字會印在分享圖卡上，所以只放正面的話；改善建議另外由 buildTips() 產生，只顯示在遊戲畫面。
    之後要換成正式的隨機文案，只需要改這裡。
    ========================================================================== */
 const FEEDBACK_LINES = {
   high: ['筆畫完整，落筆也很穩！'],
-  mid: ['字形已經出來了！下次試著讓筆跡更貼近底字。'],
-  low: ['完成了！下次把漏掉的筆畫再補齊。'],
-  scribble: ['筆畫有點亂喔！下次放慢速度，沿著底字一筆一畫寫。']
+  mid: ['字形已經出來了！'],
+  low: ['勇敢下筆，完成一幅作品了！'],
+  scribble: ['墨花四濺，很有氣勢！']
 };
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -156,7 +157,7 @@ const loadScript = src => new Promise(resolve => {
   document.head.appendChild(s);
 });
 let STROKE_DATA = null;
-const strokesReady = fetch('strokes/strokes.json?v=20261222-blank').then(r => r.json())
+const strokesReady = fetch('strokes/strokes.json?v=20261231-dou').then(r => r.json())
   .catch(async () => (await loadScript('strokes/strokes.js')) ? window.STROKE_DATA_FILE : null)
   .then(d => { STROKE_DATA = d || null; }, () => { STROKE_DATA = null; });
 const GS = .38, GO = (512 - 1024 * GS) / 2;                 // 1024 字格縮放到畫布的比例與左上角位置
@@ -466,15 +467,13 @@ function resample(poly, step) {
 }
 
 /* 筆順：把標準每一筆的中心線，對到你的筆跡上「最近的一點」，以那一點在整個書寫過程中的先後當作這一筆的時間；
-   再看標準順序裡每一對筆畫，你是否也是先寫前一筆。沒寫到的筆畫（距離太遠）不列入；不看筆畫方向。
-   查無筆畫資料或寫到的筆畫少於 2 筆時回傳 null。 */
-function assessOrder() {
+   沒寫到的筆畫（距離太遠）是 null。查無筆畫資料時整個回傳 null。 */
+function strokeTimes() {
   const sd = STROKE_DATA && STROKE_DATA[targetChar];
-  if (!sd || sd.m.length < 2) return null;
+  if (!sd) return null;
   const pts = strokes.flatMap(st => resample(st, 4));
   if (pts.length < 2) return null;
-  const times = [];
-  sd.m.forEach(m => {
+  return sd.m.map(m => {
     const ref = resample(m.map(toCanvas), 14).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 10)) === 0);
     const hit = [];
     for (const q of ref) {
@@ -482,14 +481,22 @@ function assessOrder() {
       for (let k = 0; k < pts.length; k++) { const d = Math.hypot(pts[k].x - q.x, pts[k].y - q.y); if (d < best) { best = d; at = k; } }
       if (best <= ORDER_NEAR) hit.push(at);
     }
-    if (hit.length >= ref.length * .6) { hit.sort((x, y) => x - y); times.push(hit[hit.length >> 1]); }
-    else times.push(null);
+    if (hit.length < ref.length * .6) return null;
+    hit.sort((x, y) => x - y);
+    return hit[hit.length >> 1];
   });
+}
+
+/* 看標準順序裡每一對筆畫，你是否也是先寫前一筆。沒寫到的筆畫不列入；不看筆畫方向。
+   寫到的筆畫少於 2 筆時回傳 null。 */
+function assessOrder() {
+  const times = strokeTimes();
+  if (!times || times.length < 2) return null;
   const done = times.filter(t => t !== null);
   if (done.length < 2) return null;
   let right = 0, pairs = 0;
   for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++) { pairs++; if (done[i] <= done[j]) right++; }
-  return { order: right / pairs, covered: done.length, total: sd.m.length };
+  return { order: right / pairs, covered: done.length, total: times.length };
 }
 
 /* 評分：書寫墨跡（固定線寬）與標準底字比較，覆蓋率與精準度取調和平均；筆順正確再加一點分。 */
@@ -520,6 +527,80 @@ function assess() {
   return { coverage, precision, f1, ratio, order, value };
 }
 
+/* ==========================================================================
+   改善提示：依這次寫法挑最多兩條（塗抹 → 漏筆 → 超出 → 筆順 → 墨淡）。門檻為暫定值。
+   只顯示在遊戲畫面，不印在分享圖卡上。墨淡只是提醒，不影響分數。
+   ========================================================================== */
+/* 筆順提示只開給和教育部《國字標準字體筆順學習網》核對一致的字（2026-12-31 核對）。
+   係、仰、兜、恁逐字核對；尞、𠊎 該網站未收錄，改核對同部件的字（僚、涯）。新增挖空字時要先核對再列入。 */
+const ORDER_TIP_CHARS = ['𠊎', '尞', '係', '恁', '兜', '仰'];
+const MISSED_SHARE = .25;            // 標準某一筆被墨跡蓋到的比例低於這個值，算沒寫到
+const OUTSIDE_PRECISION = .55;       // 墨跡落在底字內的比例低於這個值，算超出
+const DRY_SHARE = .25;               // 飛白狀態下寫的長度超過全部的這個比例，提醒補墨
+const MARK_MISSED = '#d2342a', MARK_FIRST = '#2e8b57', MARK_SECOND = '#2f6fd0';
+
+function missedStrokes(sd) {
+  const ink = inkCanvas(true).getContext('2d').getImageData(0, 0, 512, 512).data;
+  const c = makeCanvas(), g = c.getContext('2d', { willReadFrequently: true });
+  return sd.s.map((path, i) => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 512, 512);
+    g.setTransform(GS, 0, 0, -GS, GO, GO + 900 * GS); g.fill(new Path2D(path));
+    const d = g.getImageData(0, 0, 512, 512).data;
+    let goal = 0, hit = 0;
+    for (let k = 3; k < d.length; k += 4) if (d[k] > 80) { goal++; if (ink[k] > 80) hit++; }
+    return goal && hit / goal < MISSED_SHARE ? i : -1;
+  }).filter(i => i >= 0);
+}
+
+/* 第一組寫反的筆畫：[應該先寫的, 應該後寫的] */
+function wrongPair() {
+  const times = strokeTimes();
+  if (!times) return null;
+  for (let i = 0; i < times.length; i++) for (let j = i + 1; j < times.length; j++) {
+    if (times[i] !== null && times[j] !== null && times[i] > times[j]) return [i, j];
+  }
+  return null;
+}
+
+function dryShare() {
+  let dry = 0, all = 0;
+  for (const s of strokes) for (let i = 1; i < s.length; i++) {
+    const len = Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y);
+    all += len; if (s[i].k < DRY_START) dry += len;
+  }
+  return all ? dry / all : 0;
+}
+
+function buildTips(result, points) {
+  const sd = STROKE_DATA && STROKE_DATA[targetChar];
+  const scribbled = result.ratio > SCRIBBLE_FROM, list = [];
+  if (scribbled) list.push({ text: '一筆寫一次就好，不要來回塗抹。' });
+  const missed = sd ? missedStrokes(sd) : [];
+  if (missed.length) list.push({ text: `紅色的地方還有 ${missed.length} 筆沒寫到。`, marks: missed.map(i => [i, MARK_MISSED]) });
+  if (result.precision < OUTSIDE_PRECISION) list.push({ text: '有些筆跡跑到字外面了，沿著淺色底字寫。' });
+  const pair = !scribbled && ORDER_TIP_CHARS.includes(targetChar) ? wrongPair() : null;
+  if (pair) list.push({ text: '綠色那一筆要先寫，再寫藍色那一筆。', marks: [[pair[0], MARK_FIRST], [pair[1], MARK_SECOND]] });
+  if (dryShare() > DRY_SHARE) list.push({ text: '墨快乾了還在寫；看到紅字就點墨硯補墨（不扣分）。' });
+  const shown = list.slice(0, 2);
+  const items = shown.length ? shown.map(t => t.text)
+    : [points >= .6 * BRUSH_MAX ? '寫得很好，繼續保持！' : '放慢一點，讓筆畫走在淺色底字的中間。'];
+  return { items, improve: shown.length > 0 || points < .6 * BRUSH_MAX, marks: shown.flatMap(t => t.marks || []) };
+}
+
+/* 對照圖：淺色底字＋自己的筆跡，再把提示提到的標準筆畫上色 */
+function reviewCanvas(marks) {
+  const c = makeCanvas(), g = c.getContext('2d'), sd = STROKE_DATA && STROKE_DATA[targetChar];
+  g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 512, 512);
+  g.globalAlpha = .18; g.drawImage(target(), 0, 0); g.globalAlpha = 1;
+  g.drawImage(saved.canvas, 0, 0);
+  if (sd) {
+    g.setTransform(GS, 0, 0, -GS, GO, GO + 900 * GS); g.globalAlpha = .62;
+    for (const [i, color] of marks) { g.fillStyle = color; g.fill(new Path2D(sd.s[i])); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  }
+  return c;
+}
+
 $('next').onclick = () => {
   if (active !== null || !strokes.length) return;
   const evaluation = assess();
@@ -538,6 +619,11 @@ function finish() {
   // 嵌入遊戲時，成果頁只在主程式排行榜按「查看／分享」才打開；寫完當下維持原畫面讓主程式淡出。
   if (!embedded) { $('practice').hidden = true; $('result').hidden = false; }
   $('feedback').textContent = feedback;
+  const tips = buildTips(saved, score), review = reviewCanvas(tips.marks);
+  $('tipsTitle').hidden = !tips.improve;
+  $('tipList').replaceChildren(...tips.items.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  $('tipArt').replaceChildren(review);
+  $('topShareStatus').textContent = '';
   $('elapsed').textContent = time(ended - started);
   const orderRate = saved.order ? saved.order.order : null;
   $('orderRate').textContent = orderRate === null ? '—' : `${Math.round(orderRate * 100)}%`;
@@ -560,6 +646,8 @@ function finish() {
       writingElapsedMs: Math.max(0, ended - started),
       orderRate: orderRate === null ? null : Number(orderRate.toFixed(4)),
       stampName: stamp.name,
+      tips: { items: tips.items, improve: tips.improve },
+      reviewImage: review.toDataURL('image/png'),
       question: { hakka_hanji: question.hakka_hanji, chinese_sentence: question.chinese_sentence || '', dialect: $('dialect').value }
     }, hostOrigin);
   }
@@ -749,6 +837,11 @@ async function shareImageOnly(platform) {
   $('shareStatus').textContent = cfg ? `作品圖已下載，在 ${cfg.label} 發文時選這張圖即可。` : '作品圖已下載。';
 }
 $('nativeShare').onclick = () => shareImageOnly('');
+/* 頁首的分享鈕：狀態訊息也顯示在按鈕旁，不用捲到下面的分享區 */
+$('topShare').onclick = async () => {
+  await shareImageOnly('');
+  $('topShareStatus').textContent = $('shareStatus').textContent;
+};
 document.querySelectorAll('[data-platform]').forEach(b => b.onclick = () => shareImageOnly(b.dataset.platform));
 
 $('audio').onclick = () => {

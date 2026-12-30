@@ -1846,6 +1846,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return `00:${minutes}:${seconds}.${centiseconds}`;
     }
 
+    // 結果頁成績下方的「我的繪卷」：手寫字、紀念章名、改善提示與分享鈕
+    function renderScrollBlock() {
+        const block = document.getElementById('result-scroll-block');
+        if (!block) return;
+        block.classList.toggle('hidden', !writingResult);
+        if (!writingResult) return;
+        const { reviewImage, stampName, tips } = writingResult;
+        const image = document.getElementById('result-scroll-image');
+        image.hidden = !reviewImage;
+        if (reviewImage) image.src = reviewImage;
+        document.getElementById('result-scroll-stamp').textContent = stampName || '';
+        document.getElementById('result-scroll-tips-title').hidden = !tips?.improve;
+        document.getElementById('result-scroll-tips').replaceChildren(
+            ...(tips?.items || []).map(text => Object.assign(document.createElement('li'), { textContent: text })));
+    }
+    document.getElementById('open-scroll-share-btn')?.addEventListener('click', openBrushResult);
+
     // 10. Show Results
     // 結果頁「題目回顧」的播放／暫停鈕：點一下播放這題音檔，再點暫停
     function createReviewAudioButton(audioUrl, idx) {
@@ -1980,10 +1997,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         <li>同分且作答時間相同時，依活動參加先後進行排序。</li>
                         <li>本遊戲獎項僅頒發第 1–6 名；第 7–10 名請再接再厲！</li>
                     </ol>
-                </aside>
-                <button class="btn btn-primary result-scroll-share-btn" id="open-scroll-share-btn" type="button">查看／分享我的繪卷</button>`;
-            document.getElementById('open-scroll-share-btn')?.addEventListener('click', openBrushResult);
+                </aside>`;
         }
+        renderScrollBlock();
 
         const reviewList = document.getElementById('review-list');
         reviewList.innerHTML = '';
