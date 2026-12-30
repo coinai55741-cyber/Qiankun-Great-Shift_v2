@@ -1863,6 +1863,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('open-scroll-share-btn')?.addEventListener('click', openBrushResult);
 
+    // 首頁「預習生字」：筆順動畫與例句（brush-prototype/words.html）
+    const wordPreview = document.getElementById('word-preview-overlay');
+    const wordPreviewFrame = document.getElementById('word-preview-frame');
+    function closeWordPreview() {
+        if (!wordPreview || wordPreview.classList.contains('hidden')) return;
+        wordPreview.classList.add('hidden');
+        wordPreviewFrame.removeAttribute('src');
+        setBgmDucked(false);
+        document.getElementById('word-preview-btn')?.focus({ preventScroll: true });
+    }
+    document.getElementById('word-preview-btn')?.addEventListener('click', () => {
+        wordPreviewFrame.src = `brush-prototype/words.html?embedded=1&dialect=${encodeURIComponent(selectedDialectId)}`;
+        wordPreview.classList.remove('hidden');
+        document.getElementById('word-preview-close').focus({ preventScroll: true });
+    });
+    document.getElementById('word-preview-close')?.addEventListener('click', closeWordPreview);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeWordPreview(); });
+    window.addEventListener('message', event => {
+        if (!isSameOriginMessage(event.origin) || !wordPreviewFrame || event.source !== wordPreviewFrame.contentWindow) return;
+        if (event.data?.type === 'preview-close-request') closeWordPreview();
+        else if (event.data?.type === 'preview-audio') setBgmDucked(!!event.data.playing);
+    });
+
     // 10. Show Results
     // 結果頁「題目回顧」的播放／暫停鈕：點一下播放這題音檔，再點暫停
     function createReviewAudioButton(audioUrl, idx) {

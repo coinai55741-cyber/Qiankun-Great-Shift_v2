@@ -8,7 +8,7 @@
     <!-- Font Awesome Icons -->
     <!-- Custom Style -->
     <link rel="preload" as="image" href="data/image/S2_m3_story_bg.webp">
-    <link rel="stylesheet" href="style.css?v=20261230-tips">
+    <link rel="stylesheet" href="style.css?v=20261231-words">
 </head>
 <body>
     <!-- Background Elements -->
@@ -114,6 +114,7 @@
                 <div class="warning-box">
                     ⚠️ 出發前，建議先到自學專區預習 I～V 級聽力教材喔！
                 </div>
+                <button class="btn btn-secondary word-preview-btn" id="word-preview-btn" type="button">✍ 預習生字：看筆順、聽例句</button>
             </div>
             
             <div class="intro-rules">
@@ -311,6 +312,20 @@
             </section>
         </div>
 
+        <!-- 預習生字：首頁按鈕開啟，關閉時卸載頁面（音檔一併停止） -->
+        <section class="brush-stage-overlay hidden" id="word-preview-overlay" role="dialog" aria-modal="true" aria-labelledby="word-preview-title">
+            <div class="brush-stage-panel">
+                <header class="brush-stage-bar">
+                    <div>
+                        <strong id="word-preview-title">預習生字</strong>
+                        <span>毛筆關卡的六個客字</span>
+                    </div>
+                    <button class="brush-stage-close" id="word-preview-close" type="button" aria-label="關閉預習生字">×</button>
+                </header>
+                <iframe id="word-preview-frame" title="預習生字：筆順與例句"></iframe>
+            </div>
+        </section>
+
         <!-- 毛筆書寫與繪卷分享：同一個 iframe 保留作品狀態，完成後可由排行榜再次開啟。 -->
         <section class="brush-stage-overlay hidden" id="brush-stage-overlay" role="dialog" aria-modal="true" aria-labelledby="brush-stage-title" aria-describedby="brush-stage-subtitle">
             <div class="brush-stage-panel">
@@ -362,7 +377,7 @@
     <script src="vue-app.js?v=20261203-note1"></script>
     <!-- Game data and existing interaction engine -->
     <script src="questions_data.js?v=20261031-audio2"></script>
-    <script src="app.js?v=20261230-tips"></script>
+    <script src="app.js?v=20261231-words"></script>
 </body>
 </html>
 

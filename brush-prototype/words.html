@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#355b4d">
+<title>阿黑・預習生字</title>
+<link rel="stylesheet" href="style.css?v=20261230-tips">
+<style>
+  main { max-width: 620px; padding: 16px 16px 40px; }
+  .intro { text-align: center; }
+  .intro h1 { font-size: 28px; }
+  .pick { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
+  .chars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .chars button { padding: 6px 0; font-size: 26px; }
+  .chars button[aria-pressed="true"] { color: #fff; background: var(--green); border-color: var(--green); }
+  .stage { display: block; width: min(100%, 320px); height: auto; margin: 14px auto 8px; border: 1px solid var(--line); border-radius: var(--radius); background: #fffaf0; }
+  .replay { display: block; margin: 0 auto; }
+  h2 { margin: 22px 0 8px; font-size: 19px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .steps canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fffaf0; }
+  .examples { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .examples li { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+  .examples button { flex: none; }
+  .examples strong { display: block; font-size: 19px; }
+  .examples span { color: var(--muted); font-size: 13px; }
+  #status { text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>預習生字</h1>
+    <p class="lead">毛筆關卡會從這六個字裡挖空一個。先看筆順，再聽聽例句。</p>
+  </div>
+  <label class="pick">腔調
+    <select id="dialect">
+      <option value="1">四縣腔</option><option value="2">海陸腔</option><option value="3">大埔腔</option>
+      <option value="4">饒平腔</option><option value="5">詔安腔</option><option value="6">南四縣腔</option>
+    </select>
+  </label>
+  <div class="chars" id="chars" role="group" aria-label="選一個字"></div>
+  <canvas class="stage" id="stage" width="512" height="512" role="img"></canvas>
+  <button class="replay" id="replay" type="button">▶ 重播筆順</button>
+  <h2 id="stepsTitle">逐筆分解</h2>
+  <div class="steps" id="steps"></div>
+  <h2>聽例句</h2>
+  <ul class="examples" id="examples"></ul>
+  <p id="status" role="status"></p>
+</main>
+<script src="words.js?v=20261231-words2"></script>
+</body>
+</html>
